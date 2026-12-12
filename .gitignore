@@ -9,3 +9,4 @@ coverage/
 .env.*
 !.env.example
 *.log
+.github/modernize/.runtime/agent-hooks
