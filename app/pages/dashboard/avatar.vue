@@ -6,14 +6,6 @@ import { DEFAULT_OUTFIT_FIGURES } from "../../data/avatar-generator/habbo-defaul
 
 definePageMeta({ layout: "dashboard", middleware: "authenticated" });
 
-interface HabboFigureLookup {
-  queued?: boolean;
-  notFound?: boolean;
-  message?: string | null;
-  name?: string | null;
-  figureString?: string | null;
-}
-
 const catalog = habboCatalogJson as unknown as AvatarCatalog;
 const penguinCatalog = penguinCatalogJson as PenguinCatalogItem[];
 const clothingCategories: PenguinClothingCategory[] = CLOTHING_PARTS.map(({ type, label }) => ({ type, label }));
@@ -330,15 +322,6 @@ function lookupErrorMessage (error: unknown) {
   return "Could not look up this Habbo user. Check the username and hotel.";
 }
 
-function isHabboFigureLookup (value: unknown): value is HabboFigureLookup {
-  if (typeof value !== "object" || value === null) return false;
-  return (!("queued" in value) || typeof value.queued === "boolean")
-    && (!("notFound" in value) || typeof value.notFound === "boolean")
-    && (!("message" in value) || typeof value.message === "string" || value.message === null)
-    && (!("name" in value) || typeof value.name === "string" || value.name === null)
-    && (!("figureString" in value) || typeof value.figureString === "string" || value.figureString === null);
-}
-
 async function lookupHabboFigure () {
   const username = lookupUsername.value.trim();
   if (!username || lookupState.value === "loading") return;
@@ -349,18 +332,14 @@ async function lookupHabboFigure () {
   importError.value = "";
 
   try {
-    const result = await $fetch<unknown>("/api/habbo/figure", {
+    const result = await $fetch("/api/habbo/figure", {
       query: {
         hotel: lookupHotel.value,
         username
       },
       timeout: 10000
     });
-    if (!isHabboFigureLookup(result)) {
-      throw new Error("Habbo History returned an unexpected response.");
-    }
-
-    lookupName.value = result.name?.trim() || username;
+    lookupName.value = result.name;
 
     if (result.notFound) {
       lookupError.value = result.message?.trim() || "No Habbo with this username could be found in this hotel.";

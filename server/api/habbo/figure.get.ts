@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
 
   let upstreamResponse: unknown;
   try {
-    upstreamResponse = await $fetch<unknown>(withQuery("https://habbohistory.com/habbo-imaging/data", {
+    upstreamResponse = await $fetch(withQuery("https://habbohistory.com/habbo-imaging/data", {
       mode: "user",
       hotel: query.hotel,
       username: query.username

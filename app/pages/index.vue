@@ -10,7 +10,7 @@ watch(loggedIn, (value) => {
 </script>
 
 <template>
-  <div class="w-dvw h-dvh flex flex-col items-center justify-center relative overflow-hidden">
+  <main class="w-dvw h-dvh flex flex-col items-center justify-center relative overflow-hidden">
     <div class="relative flex flex-col items-center gap-2 text-center text-white bg-neutral-900 p-4 rounded-lg spin-wheel-indicator border">
       <p class="font-bold max-sm:text-sm md:text-2xl">Bobbatars</p>
       <div class="relative">
@@ -27,5 +27,5 @@ watch(loggedIn, (value) => {
         />
       </div>
     </div>
-  </div>
+  </main>
 </template>

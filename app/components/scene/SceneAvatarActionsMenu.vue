@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from "@nuxt/ui";
 
-type AvatarElementRef = Element | ComponentPublicInstance | null;
-
 const props = defineProps<{
   avatarType: AvatarType;
   displayName: string;

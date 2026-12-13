@@ -4,9 +4,9 @@ export default defineEventHandler(async (event) => {
   const params = await getValidatedRouterParams(event, z.object({
     twitchLogin: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{1,25}$/)
   }).parse);
-  const query = z.object({
+  const query = await getValidatedQuery(event, z.object({
     type: z.enum(["habbo", "penguin"]).optional()
-  }).parse(getQuery(event));
+  }).parse);
 
   const user = await db.select().from(tables.users).where(
     eq(tables.users.twitchLogin, params.twitchLogin)
