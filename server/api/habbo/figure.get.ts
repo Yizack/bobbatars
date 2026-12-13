@@ -37,16 +37,16 @@ export default defineEventHandler(async (event) => {
   catch (error) {
     const notFound = getErrorStatusCode(error) === 404;
     throw createError({
-      statusCode: notFound ? 404 : 502,
-      statusMessage: notFound ? "Habbo user not found." : "Habbo History lookup failed."
+      status: notFound ? 404 : 502,
+      message: notFound ? "Habbo user not found." : "Habbo History lookup failed."
     });
   }
 
   const result = habboFigureResponseSchema.safeParse(upstreamResponse);
   if (!result.success) {
     throw createError({
-      statusCode: 502,
-      statusMessage: "Habbo History returned an unexpected response."
+      status: 502,
+      message: "Habbo History returned an unexpected response."
     });
   }
 
@@ -55,8 +55,8 @@ export default defineEventHandler(async (event) => {
   const notFound = result.data.notFound ?? false;
   if (!queued && !notFound && !figureString) {
     throw createError({
-      statusCode: 404,
-      statusMessage: "No figure was found for this Habbo user."
+      status: 404,
+      message: "No figure was found for this Habbo user."
     });
   }
 

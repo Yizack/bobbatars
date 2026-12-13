@@ -13,8 +13,8 @@ async function fetchMedia (url: string): Promise<string | null> {
   }
   catch (error) {
     throw createError({
-      statusCode: 502,
-      statusMessage: "The media provider could not be reached.",
+      status: 502,
+      message: "The media provider could not be reached.",
       cause: error
     });
   }
@@ -22,18 +22,18 @@ async function fetchMedia (url: string): Promise<string | null> {
   if (response.status === 404) return null;
   if (!response.ok) {
     throw createError({
-      statusCode: 502,
-      statusMessage: `The media provider returned HTTP ${response.status}.`
+      status: 502,
+      message: `The media provider returned HTTP ${response.status}.`
     });
   }
 
   const contentLength = Number(response.headers.get("content-length"));
   if (Number.isFinite(contentLength) && contentLength > MAX_MEDIA_BYTES) {
-    throw createError({ statusCode: 502, statusMessage: "Media asset exceeds the allowed size." });
+    throw createError({ status: 502, message: "Media asset exceeds the allowed size." });
   }
   const data = Buffer.from(await response.arrayBuffer());
   if (data.byteLength > MAX_MEDIA_BYTES) {
-    throw createError({ statusCode: 502, statusMessage: "Media asset exceeds the allowed size." });
+    throw createError({ status: 502, message: "Media asset exceeds the allowed size." });
   }
   return data.toString("base64");
 }
@@ -54,20 +54,20 @@ const getCachedMedia = defineCachedFunction(async (cdnUrl: string, sourceUrl: st
   }
   catch (error) {
     throw createError({
-      statusCode: 502,
-      statusMessage: "The media CDN and fallback provider could not serve this asset.",
+      status: 502,
+      message: "The media CDN and fallback provider could not serve this asset.",
       cause: { cdnError, sourceError: error }
     });
   }
 
   if (cdnError) {
     throw createError({
-      statusCode: 502,
-      statusMessage: "The media CDN is unavailable and the fallback provider does not have this asset.",
+      status: 502,
+      message: "The media CDN is unavailable and the fallback provider does not have this asset.",
       cause: cdnError
     });
   }
-  throw createError({ statusCode: 404, statusMessage: "Media asset not found." });
+  throw createError({ status: 404, message: "Media asset not found." });
 }, {
   maxAge: DAY_SECONDS,
   swr: false,
@@ -79,12 +79,12 @@ const getCachedMedia = defineCachedFunction(async (cdnUrl: string, sourceUrl: st
 export default defineEventHandler(async (event) => {
   const asset = getRouterParam(event, "asset");
   if (!asset) {
-    throw createError({ statusCode: 404, statusMessage: "Media asset not found." });
+    throw createError({ status: 404, message: "Media asset not found." });
   }
 
   const mediaPath = resolveMediaAssetPath(asset);
   if (!mediaPath) {
-    throw createError({ statusCode: 404, statusMessage: "Media asset not found." });
+    throw createError({ status: 404, message: "Media asset not found." });
   }
 
   const config = useRuntimeConfig(event);
@@ -92,7 +92,7 @@ export default defineEventHandler(async (event) => {
   const sourceUrl = new URL(`${config.penguinMediaURL.replace(/\/+$/, "")}/${mediaPath}`);
   for (const url of [cdnUrl, sourceUrl]) {
     if (url.protocol !== "https:" && url.protocol !== "http:") {
-      throw createError({ statusCode: 500, statusMessage: "Invalid media URL configuration." });
+      throw createError({ status: 500, message: "Invalid media URL configuration." });
     }
   }
 
