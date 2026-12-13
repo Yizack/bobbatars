@@ -1,3 +1,5 @@
+import type { HabboImageProvider } from "#shared/types/habbo-image-provider";
+
 export interface SceneGeometry {
   roomWidth: number;
   roomHeight: number;
@@ -71,6 +73,7 @@ interface SceneMovementOptions {
   roomTiles: Ref<RoomTile[]>;
   animatingPenguins: Set<AvatarState>;
   preloadedImages: Map<string, PreloadedImage>;
+  getHabboImageProvider: () => HabboImageProvider;
   getGeometry: () => SceneGeometry;
   updateAvatar: (
     avatar: AvatarState,
@@ -207,7 +210,8 @@ export function createSceneMovement (options: SceneMovementOptions) {
         "std",
         "std",
         avatar.figure,
-        avatar.effect
+        avatar.effect,
+        options.getHabboImageProvider()
       );
     }
 

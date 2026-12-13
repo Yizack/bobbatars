@@ -1,8 +1,11 @@
+import type { HabboImageProvider } from "#shared/types/habbo-image-provider";
+
 interface SceneAvatarRendererOptions {
   avatarsByUser: Map<string, AvatarState>;
   avatarElements: Map<string, AvatarElements>;
   preloadedImages: Map<string, PreloadedImage>;
   penguinResourcesByLogin: Map<string, PenguinRenderResources>;
+  getHabboImageProvider: () => HabboImageProvider;
   getGeometry: () => SceneGeometry;
 }
 
@@ -29,7 +32,8 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
 
     avatar.action = avatar.isSitting ? "sit" : avatar.danceAction ?? action;
     avatar.gesture = gesture;
-    const nextImage = habboImageUrl(avatar.direction, avatar.action, avatar.gesture, avatar.figure, avatar.effect);
+    const provider = options.getHabboImageProvider();
+    const nextImage = habboImageUrl(avatar.direction, avatar.action, avatar.gesture, avatar.figure, avatar.effect, provider);
 
     if (nextImage === avatar.currentImage && avatar.imageWidth > 0) {
       placeAvatar(avatar);
@@ -43,11 +47,12 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
       avatar.action,
       avatar.gesture,
       avatar.figure,
-      avatar.effect
+      avatar.effect,
+      provider
     );
     if (avatar.removed) return;
 
-    const latestImage = habboImageUrl(avatar.direction, avatar.action, avatar.gesture, avatar.figure, avatar.effect);
+    const latestImage = habboImageUrl(avatar.direction, avatar.action, avatar.gesture, avatar.figure, avatar.effect, options.getHabboImageProvider());
     if (nextImage !== latestImage) {
       await updateAvatar(avatar, avatar.direction, avatar.action, avatar.gesture);
       return;
@@ -73,7 +78,10 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
     const point = positionForTile(avatar.visual, geometry);
     const groundY = point.y + OVERLAY_SCENE.tileHeight * 0.34;
     const depth = Math.round(avatar.visual.column + avatar.visual.row);
-    const visibleImageHeight = avatar.avatarType === "penguin" ? avatar.imageHeight : avatar.imageHeight / 2;
+    const usesInfoHabbo = avatar.avatarType === "habbo" && options.getHabboImageProvider() === "infohabbo";
+    const usesHalfHeightCrop = avatar.avatarType === "habbo" && !usesInfoHabbo;
+    const visibleImageHeight = usesHalfHeightCrop ? avatar.imageHeight / 2 : avatar.imageHeight;
+    const infoHabboAnchorOffset = usesInfoHabbo ? avatar.imageHeight * 0.24 : 0;
     const labelHalfWidth = (elements?.labelWidth ?? 0) / 2;
     const labelHeight = elements?.labelHeight ?? 0;
     const labelX = Math.max(
@@ -96,7 +104,8 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
     };
 
     setPosition(elements?.shadow ?? null, point.x - 34 * 0.6, groundY - 14 * 1.2, depth + 1);
-    const imageX = avatar.avatarType === "penguin" ? point.x - avatar.imageWidth / 2 : point.x - avatar.imageWidth * 0.56;
+    let imageX = point.x - avatar.imageWidth * (usesInfoHabbo ? 0.68 : 0.56);
+    if (avatar.avatarType === "penguin") imageX = point.x - avatar.imageWidth / 2;
     const imageY = groundY - visibleImageHeight;
     const penguinScaleX = penguinBounds ? avatar.imageWidth / penguinBounds.width : 0;
     const penguinScaleY = penguinBounds ? avatar.imageHeight / penguinBounds.height : 0;
@@ -106,6 +115,12 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
     let clickTargetWidth = avatar.imageWidth / 4;
     let clickTargetHeight = visibleImageHeight - 20;
     let clickTargetClipPath = "";
+    if (usesInfoHabbo) {
+      clickTargetX = imageX - 26;
+      clickTargetY = imageY - (avatar.isSitting ? 20 : 26);
+      clickTargetWidth = avatar.imageWidth;
+      clickTargetHeight = visibleImageHeight;
+    }
     if (clickTargetBounds) {
       clickTargetX = imageX;
       clickTargetY = imageY;
@@ -137,18 +152,18 @@ export function createSceneAvatarRenderer (options: SceneAvatarRendererOptions) 
     setPosition(
       elements?.label ?? null,
       labelX - labelHalfWidth,
-      groundY - visibleImageHeight - labelHeight / 2,
+      groundY - visibleImageHeight - labelHeight / 2 - infoHabboAnchorOffset,
       depth + 3
     );
     setPosition(
       elements?.popoverAnchor ?? null,
       point.x,
-      groundY - visibleImageHeight - labelHeight * 0.7 + 8
+      groundY - visibleImageHeight - labelHeight * 0.7 + 8 - infoHabboAnchorOffset
     );
     setPosition(
       elements?.menuAnchor ?? null,
       point.x,
-      groundY - visibleImageHeight - labelHeight * 0.7 + 8
+      groundY - visibleImageHeight - labelHeight * 0.7 + 8 - infoHabboAnchorOffset
     );
   }
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { TableColumn } from "@nuxt/ui";
-import { withQuery } from "ufo";
+import { useHabboImageProvider } from "../../composables/use-habbo-image-provider";
 
 definePageMeta({ layout: "dashboard", middleware: "authenticated" });
 useHead({ title: "Presets | Bobbatars" });
 
 const { user } = useUserSession();
+const habboImageProvider = useHabboImageProvider();
 
 if (!user.value) {
   throw createError({
@@ -84,7 +85,7 @@ async function usePreset (preset: AvatarPreset) {
               <span v-if="unavailablePreviews.has(row.original.id)" class="px-1 text-center text-[10px] leading-tight whitespace-normal text-neutral-400">Preview unavailable</span>
               <HabboPreviewImage
                 v-else-if="row.original.avatarType === 'habbo'"
-                :src="withQuery(habboImageUrl(4, 'std', 'std', row.original.outfit.figure, row.original.outfit.effect), { gender: row.original.outfit.gender })"
+                :src="habboImageUrl(4, 'std', 'std', row.original.outfit.figure, row.original.outfit.effect, habboImageProvider, 'fm', row.original.outfit.gender)"
                 alt="Habbo avatar preview"
                 loading="lazy"
                 class="h-16 max-w-full sm:h-20"

@@ -19,12 +19,14 @@ accepts an optional `&gender=M` or `&gender=F` suffix.
 
 ## Preview
 
-The app uses the external `https://habbohistory.com/habbo-imaging/avatarimage.webp` endpoint for
-full and per-item previews. Each catalog preview keeps the rest of the current outfit and replaces
-only the category being browsed. Clothing previews use stable catalog colors instead of the selected
-clothing colors until Save succeeds, while retaining the current skin color immediately. If the
-endpoint is unavailable, catalog selection and outfit string export remain usable. This editor
-contains no Habbo avatar or clothing sprite assets.
+The app supports `habbohistory.com` and `infohabbo.com` for Habbo avatar images. Set
+`runtimeConfig.public.habboImageProvider` in `nuxt.config.ts` to `habbohistory` or `infohabbo`; the
+deployment environment can override it with `NUXT_PUBLIC_HABBO_IMAGE_PROVIDER`. The setting applies
+to the editor, catalog, dashboard previews, presets, and scene overlays. InfoHabbo URLs translate
+the existing size and dance-action parameters to its `fmt`, `fit`, and `dance` query options. If
+the selected service is unavailable, change the Nuxt setting and restart/redeploy the app. Figure
+lookups still use HabboHistory's data endpoint. This editor contains no Habbo avatar or clothing
+sprite assets.
 
 ## Scope
 

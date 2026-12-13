@@ -1,11 +1,13 @@
 import { withQuery } from "ufo";
+import type { HabboImageProvider } from "#shared/types/habbo-image-provider";
 import { DEFAULT_OUTFIT_FIGURES } from "../data/avatar-generator/habbo-default-outfit";
 
-export const habboImagingUrl = "https://habbohistory.com/habbo-imaging/avatarimage.webp";
+const habboHistoryImagingUrl = "https://habbohistory.com/habbo-imaging/avatarimage.webp";
+const infoHabboImagingUrl = "https://infohabbo.com/api/avatarimage/";
 export const DEFAULT_HABBO_FIGURE = "hd-180-1.hr-100-61.ch-210-66.lg-270-82.sh-290-80";
 export const MAX_PRELOADED_IMAGES = 128;
 
-const danceHeadDirectionOverrides: Partial<Record<number, number>> = {
+const previewDanceHeadDirectionOverrides: Partial<Record<number, number>> = {
   3: 2,
   4: 5,
   6: 5,
@@ -75,20 +77,41 @@ export function habboImageUrl (
   action: AvatarAction,
   gesture = "std",
   figure = DEFAULT_HABBO_FIGURE,
-  effect: number | null = null
+  effect: number | string | null = null,
+  provider: HabboImageProvider = "habbohistory",
+  size: "m" | "fm" | "fl" = "fm",
+  gender?: AvatarGender
 ) {
   let headDirection = direction;
   if (action === "dance3" || action === "dance4") {
-    headDirection = danceHeadDirectionOverrides[direction] ?? direction;
+    headDirection = previewDanceHeadDirectionOverrides[direction] ?? direction;
   }
 
-  return withQuery(habboImagingUrl, {
+  const dance = action.match(/^dance([1-4])$/)?.[1];
+  if (provider === "infohabbo") {
+    return withQuery(infoHabboImagingUrl, {
+      figure,
+      ...(gender === undefined ? {} : { gender }),
+      action: dance ? "std" : action,
+      direction,
+      head_direction: headDirection,
+      size: size === "fl" ? "l" : "m",
+      fmt: "webp",
+      fit: 1,
+      gesture,
+      ...(effect === null ? {} : { effect: String(effect) }),
+      ...(dance ? { dance } : {})
+    });
+  }
+
+  return withQuery(habboHistoryImagingUrl, {
     figure,
+    ...(gender === undefined ? {} : { gender }),
     direction,
     head_direction: headDirection,
     gesture,
     action,
-    size: "fm",
+    size,
     format: "webp",
     rv: 55,
     animv: 28,
@@ -117,9 +140,10 @@ export function preloadHabboAvatar (
   action: AvatarAction,
   gesture = "std",
   figure = DEFAULT_HABBO_FIGURE,
-  effect: number | null = null
+  effect: number | null = null,
+  provider: HabboImageProvider = "habbohistory"
 ): Promise<HTMLImageElement | null> {
-  const url = habboImageUrl(direction, action, gesture, figure, effect);
+  const url = habboImageUrl(direction, action, gesture, figure, effect, provider);
   const cached = preloadedImages.get(url);
   if (cached) {
     preloadedImages.delete(url);

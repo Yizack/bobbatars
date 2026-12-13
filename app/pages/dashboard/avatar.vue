@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { withQuery } from "ufo";
+import { useHabboImageProvider } from "../../composables/use-habbo-image-provider";
 import habboCatalogJson from "../../data/avatar-generator/habbo-catalog.json";
 import penguinCatalogJson from "../../data/avatar-generator/penguin-catalog.json";
 import { DEFAULT_OUTFIT_FIGURES } from "../../data/avatar-generator/habbo-default-outfit";
@@ -12,14 +12,8 @@ const clothingCategories: PenguinClothingCategory[] = CLOTHING_PARTS.map(({ type
 const clothingCategoryTypes = new Set<number>(CLOTHING_PARTS.map(part => part.type));
 const wearableItems = penguinCatalog.filter(item => clothingCategoryTypes.has(item.type));
 const genderIcons: Record<AvatarGender, string> = { M: "male.png", F: "female.png" };
-const previewDanceHeadDirectionOverrides: Partial<Record<number, number>> = {
-  3: 2,
-  4: 5,
-  6: 5,
-  7: 0
-};
-
 const { user } = useUserSession();
+const habboImageProvider = useHabboImageProvider();
 
 if (!user.value) {
   throw createError({
@@ -129,27 +123,16 @@ const presetOutfit = computed<AvatarPresetOutfit>(() => {
   return { avatarType: "penguin", outfit: penguinAppearance.value };
 });
 
-const previewUrl = computed(() => {
-  let headDirection = previewDirection.value;
-  if (previewAction.value === "dance3" || previewAction.value === "dance4") {
-    headDirection = previewDanceHeadDirectionOverrides[previewDirection.value] ?? previewDirection.value;
-  }
-
-  return withQuery(habboImagingUrl, {
-    head_direction: String(headDirection),
-    direction: String(previewDirection.value),
-    size: "fl",
-    figure: figure.value,
-    gender: gender.value,
-    action: previewAction.value,
-    gesture: "std",
-    format: "webp",
-    rv: 55,
-    animv: 28,
-    position: "bottom",
-    ...(selectedEffect.value === null ? {} : { effect: String(selectedEffect.value) })
-  });
-});
+const previewUrl = computed(() => habboImageUrl(
+  previewDirection.value,
+  previewAction.value,
+  "std",
+  figure.value,
+  selectedEffect.value,
+  habboImageProvider,
+  "fl",
+  gender.value
+));
 
 watch([figure, gender, selectedEffect], () => {
   if (saveState.value !== "saving") saveState.value = "idle";
@@ -338,22 +321,16 @@ async function lookupHabboFigure () {
         username
       },
       timeout: 10000
-    });
-    lookupName.value = result.name;
-
-    if (result.notFound) {
-      lookupError.value = result.message?.trim() || "No Habbo with this username could be found in this hotel.";
+    }).catch(() => null);
+    if (!result) {
+      lookupError.value = "No Habbo with this username could be found in this hotel.";
       lookupState.value = "error";
       return;
     }
 
+    lookupName.value = result.name;
+
     if (!result.figureString) {
-      if (result.queued) {
-        lookupQueueMessage.value = result.message?.trim()
-          || "Habbo History is preparing this figure. Try the lookup again shortly.";
-        lookupState.value = "queued";
-        return;
-      }
       throw new Error("Habbo History did not return a figure for this user.");
     }
 
@@ -585,7 +562,12 @@ useHead({ title: "Avatar | Bobbatars" });
           class="fixed bottom-5 right-4 z-40 size-20 overflow-hidden rounded-full border-2 border-primary bg-neutral-950 p-0 shadow-lg xl:hidden"
           aria-label="Show avatar preview"
         >
-          <HabboPreviewImage :src="previewUrl" />
+          <HabboPreviewImage
+            :src="previewUrl"
+            mobile-preview
+            class="absolute left-1/2 top-1/2 h-full max-w-none"
+            style="transform: translate(-50%, -50%)"
+          />
         </UButton>
         <UButton
           v-else
@@ -594,7 +576,7 @@ useHead({ title: "Avatar | Bobbatars" });
           class="fixed bottom-5 right-4 z-40 size-20 overflow-hidden rounded-full border-2 border-primary bg-neutral-950 p-0 shadow-lg xl:hidden"
           aria-label="Show avatar preview"
         >
-          <PenguinAvatarCanvas :appearance="penguinAppearance" :direction="penguinDirection" :action="penguinAction" :scale="0.55" animate />
+          <PenguinAvatarCanvas class="max-h-full" :appearance="penguinAppearance" :direction="penguinDirection" :action="penguinAction" :scale="1.5" animate />
         </UButton>
 
         <template #content>

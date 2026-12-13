@@ -2,9 +2,6 @@ import * as z from "zod";
 import { withQuery } from "ufo";
 
 const habboFigureResponseSchema = z.object({
-  queued: z.boolean().optional(),
-  notFound: z.boolean().optional(),
-  message: z.string().nullable().optional(),
   name: z.string().nullable().optional(),
   figureString: z.string().nullable().optional()
 });
@@ -26,10 +23,8 @@ export default defineEventHandler(async (event) => {
 
   let upstreamResponse: unknown;
   try {
-    upstreamResponse = await $fetch(withQuery("https://habbohistory.com/habbo-imaging/data", {
-      mode: "user",
-      hotel: query.hotel,
-      username: query.username
+    upstreamResponse = await $fetch(withQuery(`https://www.habbo.${query.hotel}/api/public/users`, {
+      name: query.username
     }), {
       timeout: 10000
     });
@@ -38,7 +33,7 @@ export default defineEventHandler(async (event) => {
     const notFound = getErrorStatusCode(error) === 404;
     throw createError({
       status: notFound ? 404 : 502,
-      message: notFound ? "Habbo user not found." : "Habbo History lookup failed."
+      message: notFound ? "Habbo user not found." : "Habbo lookup failed."
     });
   }
 
@@ -46,14 +41,12 @@ export default defineEventHandler(async (event) => {
   if (!result.success) {
     throw createError({
       status: 502,
-      message: "Habbo History returned an unexpected response."
+      message: "Habbo returned an unexpected response."
     });
   }
 
   const figureString = result.data.figureString?.trim() || undefined;
-  const queued = result.data.queued ?? false;
-  const notFound = result.data.notFound ?? false;
-  if (!queued && !notFound && !figureString) {
+  if (!figureString) {
     throw createError({
       status: 404,
       message: "No figure was found for this Habbo user."
@@ -61,9 +54,6 @@ export default defineEventHandler(async (event) => {
   }
 
   return {
-    queued,
-    notFound,
-    message: result.data.message,
     name: result.data.name?.trim() || query.username,
     figureString
   };

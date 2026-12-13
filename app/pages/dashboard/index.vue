@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { withQuery } from "ufo";
+import { useHabboImageProvider } from "../../composables/use-habbo-image-provider";
 import { DEFAULT_OUTFIT_FIGURES } from "../../data/avatar-generator/habbo-default-outfit";
 import avatarCatalogJson from "../../data/avatar-generator/habbo-catalog.json";
 import penguinCatalogJson from "../../data/avatar-generator/penguin-catalog.json";
@@ -7,6 +7,7 @@ import penguinCatalogJson from "../../data/avatar-generator/penguin-catalog.json
 definePageMeta({ layout: "dashboard", middleware: "authenticated" });
 
 const { user } = useUserSession();
+const habboImageProvider = useHabboImageProvider();
 
 if (!user.value) {
   throw createError({
@@ -29,16 +30,16 @@ const { data: avatar } = await useFetch<AvatarPreviewState>(`/api/avatars/${user
 
 const twitchLogin = computed(() => user.value?.twitchLogin || "");
 const displayName = computed(() => user.value?.twitchDisplay || twitchLogin.value || "Twitch user");
-const previewUrl = computed(() => avatar.value.avatarType === "habbo" ? withQuery(habboImagingUrl, {
-  head_direction: "4",
-  direction: "4",
-  size: "fl",
-  figure: avatar.value.figure,
-  gender: avatar.value.gender,
-  format: "webp",
-  position: "bottom",
-  ...(avatar.value.effect === null ? {} : { effect: String(avatar.value.effect) })
-}) : "");
+const previewUrl = computed(() => avatar.value.avatarType === "habbo" ? habboImageUrl(
+  4,
+  "std",
+  "std",
+  avatar.value.figure,
+  avatar.value.effect,
+  habboImageProvider,
+  "fl",
+  avatar.value.gender
+) : "");
 const previewUnavailable = ref(false);
 
 const avatarCatalog = avatarCatalogJson as unknown as {

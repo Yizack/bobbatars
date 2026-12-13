@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useResizeObserver, useTimeoutFn } from "@vueuse/core";
+import { useHabboImageProvider } from "../../composables/use-habbo-image-provider";
 
 const props = withDefaults(defineProps<{
   user: string;
@@ -70,6 +71,7 @@ const maxAvatars = computed(() => {
   return Math.min(requestedLimit, roomTiles.value.length);
 });
 const status = ref("Conectando al chat de Twitch…");
+const habboImageProvider = useHabboImageProvider();
 const avatars = ref<AvatarState[]>([]);
 const animatingPenguins = new Set<AvatarState>();
 const activeUsers = new Map<string, ActiveUser>();
@@ -86,6 +88,7 @@ const avatarRenderer = createSceneAvatarRenderer({
   avatarElements,
   preloadedImages,
   penguinResourcesByLogin,
+  getHabboImageProvider: () => habboImageProvider,
   getGeometry: () => roomGeometry
 });
 const { placeAvatar, setAvatarElement, updateAvatar } = avatarRenderer;
@@ -167,7 +170,8 @@ function reportAvatarLoadError (avatar: AvatarState | null, error: unknown) {
     if (avatar.waitTimer !== null) window.clearTimeout(avatar.waitTimer);
     avatar.waitTimer = null;
   }
-  status.value = avatar?.avatarType === "penguin" ? "No se pudieron cargar los sprites del pingüino." : "No se pudo cargar la imagen del avatar. Revisa tu conexión con habbohistory.com.";
+  const providerHost = habboImageProvider === "infohabbo" ? "infohabbo.com" : "habbohistory.com";
+  status.value = avatar?.avatarType === "penguin" ? "No se pudieron cargar los sprites del pingüino." : `No se pudo cargar la imagen del avatar. Revisa tu conexión con ${providerHost}.`;
   console.info(error);
 }
 
@@ -176,6 +180,7 @@ const sceneMovement = createSceneMovement({
   roomTiles,
   animatingPenguins,
   preloadedImages,
+  getHabboImageProvider: () => habboImageProvider,
   getGeometry: () => roomGeometry,
   updateAvatar,
   placeAvatar,

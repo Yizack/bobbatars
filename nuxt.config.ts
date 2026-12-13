@@ -1,4 +1,5 @@
 import { defineNuxtConfig } from "nuxt/config";
+import { z } from "zod";
 import icons from "./app/icons.ts";
 
 export default defineNuxtConfig({
@@ -20,6 +21,7 @@ export default defineNuxtConfig({
       viewport: "width=device-width, initial-scale=1",
       link: [
         { rel: "preconnect", href: "https://habbohistory.com" },
+        { rel: "preconnect", href: "https://infohabbo.com" },
         { rel: "preconnect", href: "https://penguin-assets.ahmedrangel.com" }
       ]
     }
@@ -45,7 +47,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     penguinMediaURL: "https://media.cplegacy.com/assets/media",
     public: {
-      penguinMediaCDN: "https://penguin-assets.ahmedrangel.com"
+      penguinMediaCDN: "https://penguin-assets.ahmedrangel.com",
+      habboImageProvider: z.enum(["habbohistory", "infohabbo"]).default("infohabbo")
     }
   },
 

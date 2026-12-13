@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useInfiniteScroll } from "@vueuse/core";
-import { withQuery } from "ufo";
+import { useHabboImageProvider } from "../../composables/use-habbo-image-provider";
 
 const props = defineProps<{
   catalog: AvatarCatalog;
@@ -13,6 +13,7 @@ const activeType = defineModel<string>("activeType", { required: true });
 const search = defineModel<string>("search", { required: true });
 const selectedParts = defineModel<Record<string, OutfitPart>>("selectedParts", { required: true });
 const selectedEffect = defineModel<number | null>("selectedEffect", { required: true });
+const habboImageProvider = useHabboImageProvider();
 
 const categoryNames: Record<string, string> = { effects: "Effects" };
 const categoryIcons: Record<string, string> = {
@@ -170,13 +171,7 @@ function removeActivePart () {
 }
 
 function effectPreviewUrl (effectId: string | null): string {
-  return withQuery(habboImagingUrl, {
-    figure: figureForParts(selectedParts.value),
-    gender: gender.value,
-    size: "m",
-    position: "bottom",
-    ...(effectId === null ? {} : { effect: effectId })
-  });
+  return habboImageUrl(2, "std", "std", figureForParts(selectedParts.value), effectId, habboImageProvider, "m", gender.value);
 }
 
 function catalogPreviewColors (type: string, setId: string): string[] {
@@ -208,12 +203,7 @@ function itemPreviewUrl (type: string, setId: string): string {
   }
   previewParts[type] = { setId, colorIds: catalogPreviewColors(type, setId) };
 
-  return withQuery(habboImagingUrl, {
-    figure: figureForParts(previewParts),
-    gender: gender.value,
-    size: "m",
-    position: "bottom"
-  });
+  return habboImageUrl(2, "std", "std", figureForParts(previewParts), null, habboImageProvider, "m", gender.value);
 }
 </script>
 
